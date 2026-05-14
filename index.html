@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<title>Ab Burn</title>
+
+<!-- PWA / iOS home screen -->
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ab Burn">
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230a0a0a'/><text x='90' y='118' font-family='Impact,Anton,sans-serif' font-size='100' font-weight='900' text-anchor='middle' fill='%23d6ff3d'>AB</text></svg>">
+<link rel="manifest" id="manifest-link">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --fg: #f4f4f0;
+    --dim: #6b6b6b;
+    --accent: #d6ff3d;
+    --rest: #ff5b3d;
+    --calm: #7dd3fc;
+    --line: #1f1f1f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    overscroll-behavior: none;
+  }
+  body {
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(214,255,61,0.06), transparent 50%),
+      radial-gradient(circle at 80% 100%, rgba(255,91,61,0.05), transparent 50%);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  body[data-mode="stretch"] {
+    background-image:
+      radial-gradient(circle at 20% 0%, rgba(125,211,252,0.08), transparent 50%),
+      radial-gradient(circle at 80% 100%, rgba(214,255,61,0.04), transparent 50%);
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 14px;
+    margin-bottom: 24px;
+  }
+  .logo {
+    font-family: 'Anton', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.12em;
+  }
+  .logo span { color: var(--accent); }
+  body[data-mode="stretch"] .logo span { color: var(--calm); }
+  .meta {
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* Picker — 5 buttons */
+  .picker {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+  .pick {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--fg);
+    font-family: 'Anton', sans-serif;
+    font-size: 14px;
+    letter-spacing: 0.1em;
+    padding: 16px 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-transform: uppercase;
+  }
+  .pick:hover { border-color: var(--accent); color: var(--accent); }
+  .pick.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+  .pick[data-workout="stretch"].active {
+    background: var(--calm);
+    border-color: var(--calm);
+  }
+
+  /* Stage */
+  .stage {
+    border: 1px solid var(--line);
+    padding: 32px 24px 24px;
+    position: relative;
+    background: linear-gradient(180deg, rgba(255,255,255,0.015), transparent);
+  }
+  .phase {
+    font-family: 'Anton', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .phase.rest { color: var(--rest); }
+  body[data-mode="stretch"] .phase { color: var(--calm); }
+  .exercise {
+    font-family: 'Anton', sans-serif;
+    font-size: clamp(32px, 7vw, 60px);
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    min-height: 1.9em;
+  }
+  .cue {
+    color: var(--dim);
+    font-size: 13px;
+    margin-bottom: 24px;
+    line-height: 1.5;
+    min-height: 2.6em;
+  }
+
+  .timer-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+  .timer {
+    font-family: 'Anton', sans-serif;
+    font-size: clamp(96px, 22vw, 180px);
+    line-height: 0.85;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .totals {
+    text-align: right;
+    color: var(--dim);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    line-height: 1.8;
+  }
+  .totals b { color: var(--fg); font-weight: 700; }
+
+  .progress {
+    height: 4px;
+    background: var(--line);
+    margin-bottom: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.2s linear;
+  }
+  .progress-bar.rest { background: var(--rest); }
+  body[data-mode="stretch"] .progress-bar { background: var(--calm); }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: 8px;
+  }
+  .btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--fg);
+    font-family: 'Anton', sans-serif;
+    font-size: 14px;
+    letter-spacing: 0.18em;
+    padding: 18px 8px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s ease;
+  }
+  .btn:hover, .btn:active { border-color: var(--fg); }
+  .btn.primary {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+    font-size: 16px;
+  }
+  body[data-mode="stretch"] .btn.primary {
+    background: var(--calm);
+    border-color: var(--calm);
+  }
+
+  .next {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+    gap: 12px;
+  }
+  .next b {
+    color: var(--fg);
+    font-weight: 400;
+    font-family: 'Anton', sans-serif;
+    letter-spacing: 0.05em;
+    font-size: 15px;
+    text-align: right;
+  }
+
+  /* List */
+  .list {
+    margin-top: 32px;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+  }
+  .list h3 {
+    font-family: 'Anton', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--dim);
+    margin-bottom: 12px;
+  }
+  .list ol { list-style: none; counter-reset: ex; }
+  .list li {
+    counter-increment: ex;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+    color: var(--dim);
+    transition: color 0.2s;
+  }
+  .list li.current { color: var(--fg); }
+  .list li.done { color: #2f2f2f; text-decoration: line-through; }
+  .list li::before {
+    content: "0" counter(ex);
+    font-family: 'Anton', sans-serif;
+    font-size: 12px;
+    color: var(--accent);
+    min-width: 28px;
+  }
+  body[data-mode="stretch"] .list li::before { color: var(--calm); }
+  .list li.done::before { color: #2f2f2f; }
+
+  .install-hint {
+    margin-top: 28px;
+    text-align: center;
+    color: var(--dim);
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    line-height: 1.8;
+  }
+  body.standalone .install-hint { display: none; }
+
+  @media (max-width: 540px) {
+    /* 3 on top row, 2 stretched on bottom row */
+    .picker {
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .pick { grid-column: span 2; font-size: 13px; padding: 14px 2px; letter-spacing: 0.06em; }
+    .pick:nth-child(4),
+    .pick:nth-child(5) { grid-column: span 3; }
+  }
+
+  @media (max-width: 480px) {
+    .controls { grid-template-columns: 1fr 1fr; }
+    .controls .btn:first-child { grid-column: 1 / -1; }
+    .timer-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .totals { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">AB <span>/</span> BURN</div>
+    <div class="meta" id="metaLabel">5 MIN · 50/10</div>
+  </header>
+
+  <div class="picker" id="picker">
+    <button class="pick active" data-workout="lower">LOWER</button>
+    <button class="pick" data-workout="upper">UPPER</button>
+    <button class="pick" data-workout="full">FULL</button>
+    <button class="pick" data-workout="side">SIDE</button>
+    <button class="pick" data-workout="stretch">STRETCH</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="phase" id="phase">READY</div>
+    <div class="exercise" id="exercise">Press start to begin</div>
+    <div class="cue" id="cue">5 exercises · 50s work · 10s rest</div>
+
+    <div class="timer-row">
+      <div class="timer" id="timer">50</div>
+      <div class="totals">
+        <div>Round <b id="round">1</b> / 5</div>
+        <div>Total <b id="total">5:00</b></div>
+      </div>
+    </div>
+
+    <div class="progress"><div class="progress-bar" id="bar"></div></div>
+
+    <div class="controls">
+      <button class="btn" id="resetBtn">Reset</button>
+      <button class="btn primary" id="startBtn">Start</button>
+      <button class="btn" id="skipBtn">Skip ▸</button>
+    </div>
+
+    <div class="next">
+      <span>UP NEXT</span>
+      <b id="nextLabel">—</b>
+    </div>
+  </div>
+
+  <div class="list">
+    <h3 id="listTitle">LOWER ABS</h3>
+    <ol id="list"></ol>
+  </div>
+
+  <div class="install-hint">
+    iOS: Share → Add to Home Screen<br>
+    Android: Menu → Install App
+  </div>
+</div>
+
+<script>
+  // --- Manifest as runtime blob (single-file deploy) ---
+  (() => {
+    const manifest = {
+      name: "Ab Burn",
+      short_name: "Ab Burn",
+      start_url: ".",
+      scope: ".",
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#0a0a0a",
+      theme_color: "#0a0a0a",
+      icons: [{
+        src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='110' fill='%230a0a0a'/><text x='256' y='340' font-family='Impact,Anton,sans-serif' font-size='280' font-weight='900' text-anchor='middle' fill='%23d6ff3d'>AB</text></svg>",
+        sizes: "any",
+        type: "image/svg+xml",
+        purpose: "any"
+      }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+  })();
+
+  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+    document.body.classList.add('standalone');
+  }
+
+  // --- Workouts ---
+  const WORKOUTS = {
+    lower: {
+      title: 'LOWER ABS',
+      mode: 'work',
+      work: 50, rest: 10,
+      workLabel: 'WORK', restLabel: 'REST',
+      exercises: [
+        { name: 'Reverse Crunches', cue: 'Knees to chest, hips lift off the floor.' },
+        { name: 'Flutter Kicks', cue: 'Legs straight, small alternating kicks. Lower back pressed down.' },
+        { name: 'Leg Raises', cue: 'Legs to ceiling, lower slowly. Bend knees if needed.' },
+        { name: 'Scissor Kicks', cue: 'Straight legs crossing over and under.' },
+        { name: 'Dead Bug', cue: 'Opposite arm + leg extends. Lower back glued to the floor.' },
+      ]
+    },
+    upper: {
+      title: 'UPPER ABS',
+      mode: 'work',
+      work: 50, rest: 10,
+      workLabel: 'WORK', restLabel: 'REST',
+      exercises: [
+        { name: 'Crunches', cue: 'Slow and controlled. Ribs to hips.' },
+        { name: 'Toe Touches', cue: 'Legs straight up. Reach hands toward toes.' },
+        { name: 'Crunch Pulses', cue: 'Hold halfway up. Small pulses, constant tension.' },
+        { name: 'Sit-Ups', cue: 'Full range. Hands across the chest.' },
+        { name: 'Hollow Hold', cue: 'Low back flat. Arms and legs hovering.' },
+      ]
+    },
+    full: {
+      title: 'FULL ABS',
+      mode: 'work',
+      work: 50, rest: 10,
+      workLabel: 'WORK', restLabel: 'REST',
+      exercises: [
+        { name: 'Plank', cue: 'Straight line from heels to head. Brace hard.' },
+        { name: 'Bicycle Crunches', cue: 'Slow. Elbow to opposite knee.' },
+        { name: 'Russian Twists', cue: 'Lean back. Rotate side to side. Add weight if you have one.' },
+        { name: 'Plank Shoulder Taps', cue: 'High plank. Tap opposite shoulder. Keep hips square — no rocking.' },
+        { name: 'V-Ups', cue: 'Straight legs and arms meet over your middle.' },
+      ]
+    },
+    side: {
+      title: 'SIDE ABS',
+      mode: 'work',
+      work: 50, rest: 10,
+      workLabel: 'WORK', restLabel: 'REST',
+      exercises: [
+        { name: 'Side Crunch (Right)', cue: 'Lie on right side, knees stacked. Left hand behind head. Crunch up — elbow toward hip.' },
+        { name: 'Side Crunch (Left)', cue: 'Switch sides. Same form — lift the side of your torso off the floor.' },
+        { name: 'Heel Touches', cue: 'Knees bent, feet flat, head lifted. Reach side to side, tap each heel.' },
+        { name: 'Bicycle Crunches', cue: 'Slow. Elbow to opposite knee. Focus on the twist, not the speed.' },
+        { name: 'Windshield Wipers', cue: 'Legs straight up, arms out wide. Lower legs side to side with control.' },
+      ]
+    },
+    stretch: {
+      title: 'STRETCH FLOW',
+      mode: 'stretch',
+      work: 50, rest: 10,
+      workLabel: 'HOLD', restLabel: 'SWITCH',
+      exercises: [
+        { name: 'Cobra Stretch', cue: 'Lie face down. Hands under shoulders. Press chest up, hips on the floor. Breathe.' },
+        { name: 'Cat / Cow', cue: 'Hands and knees. Slowly arch and round the spine with your breath.' },
+        { name: "Child's Pose", cue: 'Knees wide, big toes together. Sit hips back to heels. Arms long, forehead down.' },
+        { name: 'Seated Spinal Twist', cue: 'Sit tall. Twist one way for 25s, then switch sides. Slow exhale into the rotation.' },
+        { name: 'Knees to Chest', cue: 'On your back, hug both knees in. Rock gently side to side to release the lower back.' },
+      ]
+    }
+  };
+
+  let currentWorkout = 'lower';
+  let phase = 'idle';
+  let exerciseIndex = 0;
+  let secondsLeft = 50;
+  let interval = null;
+  let audioCtx = null;
+  let wakeLock = null;
+
+  const el = {
+    phase: document.getElementById('phase'),
+    exercise: document.getElementById('exercise'),
+    cue: document.getElementById('cue'),
+    timer: document.getElementById('timer'),
+    round: document.getElementById('round'),
+    total: document.getElementById('total'),
+    bar: document.getElementById('bar'),
+    nextLabel: document.getElementById('nextLabel'),
+    startBtn: document.getElementById('startBtn'),
+    skipBtn: document.getElementById('skipBtn'),
+    resetBtn: document.getElementById('resetBtn'),
+    list: document.getElementById('list'),
+    listTitle: document.getElementById('listTitle'),
+    picker: document.getElementById('picker'),
+    metaLabel: document.getElementById('metaLabel'),
+  };
+
+  function beep(freq = 880, dur = 0.12) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.frequency.value = freq;
+      o.type = 'sine';
+      g.gain.value = 0.15;
+      o.connect(g).connect(audioCtx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.stop(audioCtx.currentTime + dur);
+    } catch(e){}
+  }
+
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator) {
+        wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch(e) {}
+  }
+  function releaseWakeLock() {
+    if (wakeLock) { wakeLock.release().catch(()=>{}); wakeLock = null; }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && interval) requestWakeLock();
+  });
+
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${r.toString().padStart(2,'0')}`;
+  }
+
+  function renderList() {
+    const w = WORKOUTS[currentWorkout];
+    el.listTitle.textContent = w.title;
+    el.list.innerHTML = w.exercises.map((e, i) => {
+      let cls = '';
+      if (phase !== 'idle' && phase !== 'done') {
+        if (i < exerciseIndex) cls = 'done';
+        else if (i === exerciseIndex) cls = 'current';
+      }
+      return `<li class="${cls}">${e.name}</li>`;
+    }).join('');
+  }
+
+  function updateUI() {
+    const w = WORKOUTS[currentWorkout];
+    const ex = w.exercises;
+    document.body.dataset.mode = w.mode;
+    el.metaLabel.textContent = `5 MIN · ${w.work}/${w.rest}`;
+
+    const totalSec = (w.work + w.rest) * ex.length - w.rest;
+    let elapsed = 0;
+    if (phase === 'work') elapsed = exerciseIndex * (w.work + w.rest) + (w.work - secondsLeft);
+    else if (phase === 'rest') elapsed = exerciseIndex * (w.work + w.rest) + w.work + (w.rest - secondsLeft);
+    else if (phase === 'done') elapsed = totalSec;
+
+    el.total.textContent = fmt(Math.max(0, totalSec - elapsed));
+    el.round.textContent = Math.min(exerciseIndex + 1, ex.length);
+
+    if (phase === 'idle') {
+      el.phase.textContent = 'READY';
+      el.phase.classList.remove('rest');
+      el.exercise.textContent = w.title;
+      el.cue.textContent = `5 exercises · ${w.work}s ${w.workLabel.toLowerCase()} · ${w.rest}s ${w.restLabel.toLowerCase()}`;
+      el.timer.textContent = w.work;
+      el.bar.style.width = '0%';
+      el.bar.classList.remove('rest');
+      el.nextLabel.textContent = ex[0].name;
+    } else if (phase === 'work') {
+      el.phase.textContent = `${w.workLabel} · ${exerciseIndex + 1} / ${ex.length}`;
+      el.phase.classList.remove('rest');
+      el.exercise.textContent = ex[exerciseIndex].name;
+      el.cue.textContent = ex[exerciseIndex].cue;
+      el.timer.textContent = secondsLeft;
+      el.bar.classList.remove('rest');
+      el.bar.style.width = `${((w.work - secondsLeft) / w.work) * 100}%`;
+      el.nextLabel.textContent = exerciseIndex < ex.length - 1
+        ? `${w.restLabel} → ${ex[exerciseIndex + 1].name}`
+        : 'Finish';
+    } else if (phase === 'rest') {
+      el.phase.textContent = w.restLabel;
+      el.phase.classList.add('rest');
+      el.exercise.textContent = w.mode === 'stretch' ? 'Set up next pose.' : 'Breathe.';
+      el.cue.textContent = `Next: ${ex[exerciseIndex + 1].name}`;
+      el.timer.textContent = secondsLeft;
+      el.bar.classList.add('rest');
+      el.bar.style.width = `${((w.rest - secondsLeft) / w.rest) * 100}%`;
+      el.nextLabel.textContent = ex[exerciseIndex + 1].name;
+    } else if (phase === 'done') {
+      el.phase.textContent = 'COMPLETE';
+      el.phase.classList.remove('rest');
+      el.exercise.textContent = w.mode === 'stretch' ? 'Done. 🧘' : 'Done. 🔥';
+      el.cue.textContent = w.mode === 'stretch'
+        ? 'Nicely done. Stand up slowly.'
+        : 'Nice work. Hit reset to go again or pick a new workout.';
+      el.timer.textContent = '00';
+      el.bar.style.width = '100%';
+      el.nextLabel.textContent = '—';
+    }
+    renderList();
+  }
+
+  function tick() {
+    const w = WORKOUTS[currentWorkout];
+    secondsLeft--;
+    if (phase === 'work' && w.mode === 'stretch' && w.exercises[exerciseIndex].name === 'Seated Spinal Twist' && secondsLeft === 25) {
+      beep(700, 0.18);
+    }
+    if (secondsLeft <= 3 && secondsLeft > 0) beep(660, 0.08);
+    if (secondsLeft <= 0) {
+      if (phase === 'work') {
+        if (exerciseIndex >= w.exercises.length - 1) {
+          phase = 'done';
+          clearInterval(interval); interval = null;
+          el.startBtn.textContent = 'Start';
+          beep(1200, 0.4);
+          releaseWakeLock();
+          updateUI();
+          return;
+        }
+        phase = 'rest';
+        secondsLeft = w.rest;
+        beep(440, 0.25);
+      } else if (phase === 'rest') {
+        exerciseIndex++;
+        phase = 'work';
+        secondsLeft = w.work;
+        beep(880, 0.25);
+      }
+    }
+    updateUI();
+  }
+
+  function start() {
+    const w = WORKOUTS[currentWorkout];
+    if (phase === 'done') reset();
+    if (phase === 'idle') {
+      phase = 'work';
+      exerciseIndex = 0;
+      secondsLeft = w.work;
+      beep(880, 0.25);
+    }
+    if (interval) {
+      clearInterval(interval); interval = null;
+      el.startBtn.textContent = 'Resume';
+      releaseWakeLock();
+    } else {
+      interval = setInterval(tick, 1000);
+      el.startBtn.textContent = 'Pause';
+      requestWakeLock();
+    }
+    updateUI();
+  }
+
+  function skip() {
+    if (phase === 'idle' || phase === 'done') return;
+    secondsLeft = 1;
+    tick();
+  }
+
+  function reset() {
+    clearInterval(interval); interval = null;
+    releaseWakeLock();
+    phase = 'idle';
+    exerciseIndex = 0;
+    secondsLeft = WORKOUTS[currentWorkout].work;
+    el.startBtn.textContent = 'Start';
+    updateUI();
+  }
+
+  el.startBtn.addEventListener('click', start);
+  el.skipBtn.addEventListener('click', skip);
+  el.resetBtn.addEventListener('click', reset);
+
+  el.picker.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pick');
+    if (!btn) return;
+    document.querySelectorAll('.pick').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentWorkout = btn.dataset.workout;
+    reset();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); start(); }
+    if (e.code === 'ArrowRight') skip();
+    if (e.code === 'KeyR') reset();
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
